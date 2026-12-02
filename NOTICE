@@ -1,0 +1,21 @@
+Scope: the MIT license in LICENSE covers the source code only.
+
+The app icon and the vvhybe name and mark are NOT covered and remain all
+rights reserved. Copyright (c) 2022-2026 Yassine Bouba (vvhybe).
+
+The planet maps in public/maps are not covered either:
+- Mercury, Venus, Earth and its clouds, Mars, Jupiter, Saturn and its
+  rings, Uranus, Neptune and the Moon are from Solar System Scope
+  (https://www.solarsystemscope.com/textures/), under the Creative Commons
+  Attribution 4.0 International license (CC BY 4.0), resized to 1024x512.
+  assets/earth.png, the Earth on the social card, is drawn from their map.
+- Pluto is NASA / JHUAPL / SwRI's global colour map from New Horizons, in
+  the public domain; its unmapped south is filled in from the mapped ground.
+
+The fonts are under the SIL Open Font License: Funnel Display and Funnel
+Sans (assets/fonts/Funnel-OFL.txt, and the @fontsource-variable/funnel-sans
+package the app bundles), and Reem Kufi, for Arabic
+(@fontsource-variable/reem-kufi).
+
+The version first built in 2022, at the `original` tag, was published
+without a licence.
