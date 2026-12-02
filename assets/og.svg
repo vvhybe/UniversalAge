@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- the card universalage.vvhybe.app shares, rendered to public/og.png with resvg (see the README).
+       earth.png is the app's own globe, drawn from Solar System Scope's map (CC BY 4.0) -->
+  <defs>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.55" stop-color="#4a90e2" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#4a90e2" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#070708"/>
+  <circle cx="250" cy="315" r="230" fill="url(#glow)"/>
+  <image x="80" y="145" width="340" height="340" xlink:href="earth.png"/>
+  <text x="480" y="290" font-family="Funnel Display" font-weight="600" font-size="96" fill="#ecebe6" letter-spacing="-2">universal age</text>
+  <text x="484" y="356" font-family="Funnel Sans" font-weight="450" font-size="36" fill="#8d8c88">Your age on every planet of the solar</text>
+  <text x="484" y="402" font-family="Funnel Sans" font-weight="450" font-size="36" fill="#8d8c88">system, and your next birthday there.</text>
+  <text x="484" y="540" font-family="Funnel Sans" font-weight="450" font-size="28" fill="#8d8c88">universalage.vvhybe.app · a vvhybe app</text>
+</svg>

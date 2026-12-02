@@ -1,0 +1,57 @@
+/*
+ * The ground every app on vvhybe.app stands on: vvhybe's night, paper when the device asks for light, and
+ * the frame's type. src/frame/ is copied as is between the apps' repos, so nothing here is one app's own.
+ */
+
+@import "@fontsource-variable/funnel-sans";
+
+@theme {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-dim: var(--dim);
+  --color-edge: var(--edge);
+  --color-black: #000;
+  --color-white: #fff;
+
+  --font-*: initial;
+  /* the frame's face, vvhybe's own */
+  --font-sans: "Funnel Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  /* the apps' face: the system's, as the apps were first drawn */
+  --font-ui:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+}
+
+/* light: is what a device in light mode gets; night needs no prefix, it's the default */
+@custom-variant light (@media (prefers-color-scheme: light));
+
+:root {
+  --bg: #070708; /* night */
+  --fg: #ecebe6; /* bone */
+  --dim: #8d8c88;
+  --edge: #2a2a28;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #efece4; /* paper */
+    --fg: #070708;
+    --dim: #5c5b57;
+    --edge: #cfccc3;
+    color-scheme: light;
+  }
+}
+
+/* frosted glass over whatever is behind it, lit along its top edge */
+@utility glass {
+  background: color-mix(in oklab, var(--color-bg) 62%, transparent);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid color-mix(in oklab, var(--color-fg) 22%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--color-fg) 38%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--color-fg) 8%, transparent),
+    0 12px 40px color-mix(in oklab, var(--color-black) 40%, transparent);
+}
