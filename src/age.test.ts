@@ -12,6 +12,7 @@ import {
   isoDay,
   localMidnight,
   nextBirthday,
+  timeLeft,
 } from "./age";
 import { planets, type PlanetId } from "./planets";
 
@@ -150,6 +151,16 @@ describe("the countdown", () => {
     expect(days(3, "ar")).toBe("3 أيام");
     // Western digits in every language, as the planets' own figures are written
     expect(days(45123, "ar")).toMatch(/^45,?123 /);
+  });
+
+  it("says the time left with its days, and on the last day only the clock", () => {
+    const say = (days: number, lang: "en" | "fr" | "ar") =>
+      timeLeft({ days, hours: 4, minutes: 5, seconds: 6 }, lang).join(" ").replace(/\s/g, " ");
+    expect(say(102, "en")).toBe("in 102 days 04:05:06");
+    expect(say(0, "en")).toBe("in 04:05:06");
+    expect(say(0, "fr")).toBe("dans 04:05:06");
+    expect(say(0, "ar")).toBe("بعد 04:05:06");
+    expect(say(1, "fr")).toBe("dans 1 jour 04:05:06");
   });
 
   it("dates the day in each language, Western digits throughout", () => {

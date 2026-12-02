@@ -20,6 +20,15 @@ test("the page introduces itself to search and to share", async ({ page }) => {
   );
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", `${SITE}/og.png`);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}/`);
+  // the browser's bar matches the ground: night, or paper on a light device
+  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute(
+    "content",
+    "#070708",
+  );
+  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute(
+    "content",
+    "#efece4",
+  );
 });
 
 test("its icons and manifest are served", async ({ request }) => {

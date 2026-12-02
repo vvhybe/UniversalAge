@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// A sample birthday, nobody's: the first day of 2000. The clock is set to a fixed moment, in UTC, so the
-// ages and the countdowns are known to the second.
+// A sample birthday, nobody's: the first day of 2000. The clock is stopped at a known moment, in UTC, so the
+// ages and the countdowns are known exactly; a test that wants them to tick moves the clock on itself.
 const BORN = "2000-01-01";
 const NOW = Date.UTC(2026, 11, 2, 10, 0, 0); // 2 December 2026, 10:00
 const DAY = 86_400_000;
@@ -9,8 +9,10 @@ const DAY = 86_400_000;
 test.use({ timezoneId: "UTC" });
 
 async function open(page: Page, { clock = true } = {}) {
-  if (clock) await page.clock.install({ time: NOW });
+  // installed a little before NOW, then stopped at it once the page is up
+  if (clock) await page.clock.install({ time: NOW - 10_000 });
   await page.goto("/");
+  if (clock) await page.clock.pauseAt(NOW);
 }
 
 async function enter(page: Page, day = BORN) {
@@ -19,19 +21,35 @@ async function enter(page: Page, day = BORN) {
   await expect(page.getByRole("heading", { level: 2, name: "earth" })).toBeVisible();
 }
 
-/** a planet's age, cut (not rounded) to six decimals, as the page's nine begin */
-const sixDecimals = (age: number) => (Math.floor(age * 1e6) / 1e6).toFixed(6);
+test("once the birthday is in, the focus goes to the planet's name, not back to the top", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("Your birthday").fill(BORN);
+  await page.getByLabel("Your birthday").press("Enter");
+  await expect(page.getByRole("heading", { level: 2, name: "earth" })).toBeFocused();
+  // and only then: a reload, the birthday kept, leaves the focus where the browser puts it
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 2, name: "earth" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "earth" })).not.toBeFocused();
+});
+
+/** an age as the page writes it, to nine decimals */
+const nine = (age: number) =>
+  new Intl.NumberFormat("en-GB", { minimumFractionDigits: 9, maximumFractionDigits: 9, useGrouping: false }).format(
+    age,
+  );
 
 test("a birthday, then the age on Earth, ticking by the second", async ({ page }) => {
   await open(page);
   await expect(page.getByText("Welcome to")).toBeVisible();
   await enter(page);
   const age = page.getByRole("group", { name: "my age on the planet earth" });
-  // 1 January 2026 to 1 January 2027 is 365 days; it's 335 days and 10 hours into it
-  await expect(age).toContainText(sixDecimals(26 + (335 + 10 / 24) / 365));
-  const before = await age.textContent();
+  // 26 years, and the part of the year since 1 January 2026 (a 365-day year to 1 January 2027)
+  const year = (t: number) => 26 + (t - Date.UTC(2026, 0, 1)) / (Date.UTC(2027, 0, 1) - Date.UTC(2026, 0, 1));
+  await expect(age).toContainText(nine(year(NOW)));
+  // a second on, it has grown by a second
   await page.clock.runFor(1000);
-  await expect(age).not.toHaveText(before!);
+  await expect(age).toContainText(nine(year(NOW + 1000)));
+  expect(nine(year(NOW + 1000))).not.toBe(nine(year(NOW)));
 });
 
 test("the next birthday: on Earth by the calendar, its day and a countdown", async ({ page }) => {
@@ -39,15 +57,10 @@ test("the next birthday: on Earth by the calendar, its day and a countdown", asy
   await enter(page);
   const next = page.getByRole("group", { name: "next birthday" });
   await expect(next).toContainText("you turn 27 on 1 January 2027");
-  // 10:00 on 2 December: 29 days and 14 hours to go, less the moments the page took to open
-  await expect(next).toContainText(/in 29 days (14:00:00|13:59:[0-5]\d)/);
-  const left = async () => {
-    const [h, m, sec] = (await next.locator("[data-clock]").textContent())!.split(":").map(Number);
-    return h * 3600 + m * 60 + sec;
-  };
-  const before = await left();
+  // 10:00 on 2 December: 29 days and 14 hours to go
+  await expect(next).toContainText("in 29 days 14:00:00");
   await page.clock.runFor(2000);
-  await expect.poll(left).toBeLessThanOrEqual(before - 2);
+  await expect(next).toContainText("in 29 days 13:59:58");
 });
 
 test("another planet: its age over its own year, and a first birthday that may be centuries off", async ({ page }) => {
@@ -57,9 +70,7 @@ test("another planet: its age over its own year, and a first birthday that may b
   await expect(page.getByRole("heading", { level: 2, name: "mars" })).toBeVisible();
   const lived = (NOW - Date.UTC(2000, 0, 1)) / DAY;
   // Mars goes round the Sun in 686.98 Earth days
-  await expect(page.getByRole("group", { name: "my age on the planet mars" })).toContainText(
-    sixDecimals(lived / 686.98),
-  );
+  await expect(page.getByRole("group", { name: "my age on the planet mars" })).toContainText(nine(lived / 686.98));
   const nextOnMars = Date.UTC(2000, 0, 1) + (Math.floor(lived / 686.98) + 1) * 686.98 * DAY;
   await expect(page.getByRole("group", { name: "next birthday" })).toContainText(
     `you turn ${Math.floor(lived / 686.98) + 1} on ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(nextOnMars)}`,
@@ -84,16 +95,23 @@ test("French and Arabic, Arabic right to left; the choice and the birthday are k
   await expect(page.getByRole("group", { name: "prochain anniversaire" })).toContainText(
     "vous aurez 27 ans le 1 janvier 2027",
   );
+  // the figures, the French way: Saturn is 1.434 billion km from the Sun, "1,434 milliard de km"
+  await page.getByRole("button", { name: "saturne" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "saturne" })).toBeVisible();
+  await expect(page.getByText("1,434 milliard de km")).toBeVisible();
+  await page.getByRole("button", { name: "terre" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "terre" })).toBeVisible();
+
   await page.getByText("العربية").click();
   const arabic = page.locator('[lang="ar"][dir="rtl"]').filter({ has: page.getByRole("heading", { level: 2 }) });
   await expect(arabic).toBeVisible();
-  await expect(arabic.getByRole("heading", { level: 2 })).toHaveText("الارض");
+  await expect(arabic.getByRole("heading", { level: 2 })).toHaveText("الأرض");
   await expect(arabic.getByRole("group", { name: "عيد ميلادك القادم" })).toContainText("سيصبح عمرك 27");
   // its own face for Arabic
   expect(await arabic.evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Reem Kufi");
 
   await page.reload();
-  await expect(page.getByRole("heading", { level: 2, name: "الارض" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "الأرض" })).toBeVisible();
   await expect(page.locator('input[type="date"]')).toHaveValue(BORN);
 });
 
@@ -149,6 +167,10 @@ test("the planets wear their maps, and their makers are credited", async ({ page
     "https://www.solarsystemscope.com/textures/",
   );
   await expect(page.getByText("planet maps: Solar System Scope (CC BY 4.0)")).toBeVisible();
+  await expect(page.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute(
+    "href",
+    "https://creativecommons.org/licenses/by/4.0/",
+  );
   await expect(page.getByRole("link", { name: "NASA / JHUAPL / SwRI" })).toBeVisible();
 });
 

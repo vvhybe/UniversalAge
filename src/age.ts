@@ -1,4 +1,4 @@
-import { languages, type Lang, type Planet } from "./planets";
+import { languages, words, type Lang, type Planet } from "./planets";
 
 /*
  * Ages on the planets, and the next birthday on each. A birthday is a day ("2000-03-10") and starts at the
@@ -83,6 +83,16 @@ export function countdown(ms: number): Countdown {
 
 /** The hours, minutes and seconds of a countdown, as a clock: "04:05:06". */
 export const clock = (c: Countdown) => `${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
+
+/**
+ * The time left, as the card says it, in parts: "in", "29 days", "14:00:00". On the last day there are no
+ * days to count, so it's just "in" and the clock.
+ */
+export const timeLeft = (c: Countdown, lang: Lang) => [
+  words[lang].until,
+  ...(c.days ? [formatDays(c.days, lang)] : []),
+  clock(c),
+];
 
 // Western digits in every language, as the planets' own figures are written
 const locale = (lang: Lang) => `${lang === "en" ? "en-GB" : lang}-u-nu-latn`;

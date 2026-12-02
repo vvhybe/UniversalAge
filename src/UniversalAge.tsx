@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   EARLIEST,
   ageOn,
@@ -6,10 +6,10 @@ import {
   clock,
   countdown,
   formatDay,
-  formatDays,
   isBirthday,
   isoDay,
   nextBirthday,
+  timeLeft,
 } from "./age";
 import { KEYS, firstLang, keep, keptBirthday, keptLang, recall } from "./kept";
 import { cx } from "./lib/cx";
@@ -143,7 +143,8 @@ function Next({ planet, birthday, lang }: { planet: PlanetData; birthday: string
       </p>
       <p className="text-sm font-medium">{w.turning(next.turning, formatDay(next.at, lang))}</p>
       <p className="text-sm text-dim tabular-nums">
-        {w.until(formatDays(left.days, lang))}{" "}
+        {/* "in 29 days" then the clock; on the last day, "in" and the clock alone */}
+        {timeLeft(left, lang).slice(0, -1).join(" ")}{" "}
         <span dir="ltr" data-clock>
           {clock(left)}
         </span>
@@ -152,11 +153,24 @@ function Next({ planet, birthday, lang }: { planet: PlanetData; birthday: string
   );
 }
 
-type AgesProps = { lang: Lang; birthday: string; today: string; onBirthday: (day: string) => void };
+type AgesProps = {
+  lang: Lang;
+  birthday: string;
+  today: string;
+  onBirthday: (day: string) => void;
+  /** take the focus to the planet's name: the birthday has just been given, and the form it was typed in is gone */
+  focus: boolean;
+};
 
 /** The planets, one at a time: its name, my age there, the row to move along, the next birthday, and what it is. */
-function Ages({ lang, birthday, today, onBirthday }: AgesProps) {
+function Ages({ lang, birthday, today, onBirthday, focus }: AgesProps) {
   const [at, setAt] = useState(EARTH);
+  const name = useRef<HTMLHeadingElement>(null);
+  // once, as the ages first show: later changes of planet leave the focus where it is
+  const focusFirst = useRef(focus);
+  useEffect(() => {
+    if (focusFirst.current) name.current?.focus();
+  }, []);
   const planet = planets[at];
   const text = planet.text[lang];
   const w = words[lang];
@@ -164,7 +178,12 @@ function Ages({ lang, birthday, today, onBirthday }: AgesProps) {
     // one column, as wide as the page: the planet row scrolls inside it rather than widening it
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <h2 aria-live="polite" className="text-2xl leading-none font-light capitalize">
+        <h2
+          ref={name}
+          tabIndex={-1}
+          aria-live="polite"
+          className="text-2xl leading-none font-light capitalize focus:outline-none"
+        >
           {text.name}
         </h2>
         <label className="grid justify-items-end gap-0.5">
@@ -190,9 +209,10 @@ function Ages({ lang, birthday, today, onBirthday }: AgesProps) {
 
       <Next planet={planet} birthday={birthday} lang={lang} />
 
-      <div className="mt-3 grid gap-x-8 gap-y-5 sm:grid-cols-[minmax(0,1fr)_auto]">
+      {/* what the planet is, and its figures under it: room for the French ones, which run long */}
+      <div className="mt-3 grid gap-y-6">
         <p className={cx("text-sm text-dim", lang === "ar" ? "leading-loose" : "leading-relaxed")}>{text.overview}</p>
-        <dl className="grid h-fit grid-cols-3 gap-x-5 gap-y-3 text-center">
+        <dl className="grid grid-cols-2 gap-x-5 gap-y-4 text-center sm:grid-cols-3">
           {facts.map((f) => (
             <div key={f} className="flex flex-col-reverse">
               <dt className="text-xs text-dim">{w[f]}</dt>
@@ -219,6 +239,8 @@ export function UniversalAge() {
   const [today] = useState(() => isoDay(Date.now()));
   const [lang, setLang] = useState<Lang>(recallLang);
   const [birthday, setBirthday] = useState(() => keptBirthday(recall(KEYS.birthday), today));
+  // given on this visit, through the welcome (not brought back from the last one)
+  const [given, setGiven] = useState(false);
   const { dir } = languages.find((l) => l.id === lang)!;
 
   const choose = (next: Lang) => {
@@ -242,9 +264,16 @@ export function UniversalAge() {
         className={cx("min-w-0 flex-1", !birthday && "grid content-center", dir === "rtl" && "font-kufi")}
       >
         {birthday ? (
-          <Ages lang={lang} birthday={birthday} today={today} onBirthday={remember} />
+          <Ages lang={lang} birthday={birthday} today={today} onBirthday={remember} focus={given} />
         ) : (
-          <Welcome lang={lang} today={today} onBirthday={remember} />
+          <Welcome
+            lang={lang}
+            today={today}
+            onBirthday={(day) => {
+              setGiven(true);
+              remember(day);
+            }}
+          />
         )}
       </div>
       <p className="mt-10 text-center text-xs text-dim">
@@ -260,7 +289,20 @@ export function UniversalAge() {
             >
               {c.who}
             </a>{" "}
-            ({c.licence})
+            (
+            {c.licenceHref ? (
+              <a
+                href={c.licenceHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-2 hover:text-fg hover:underline"
+              >
+                {c.licence}
+              </a>
+            ) : (
+              c.licence
+            )}
+            )
           </span>
         ))}
       </p>
