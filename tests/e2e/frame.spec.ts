@@ -1,0 +1,42 @@
+import { expect, test } from "@playwright/test";
+
+const REPO = "https://github.com/vvhybe/UniversalAge";
+const SITE = "https://universalage.vvhybe.app";
+
+test("the frame names the app and where it comes from", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("universal age");
+  await expect(page.getByRole("link", { name: "source ↗" })).toHaveAttribute("href", REPO);
+  await expect(page.getByRole("link", { name: "a vvhybe app" })).toHaveAttribute("href", "https://vvhybe.com");
+  await expect(page.getByRole("contentinfo")).toContainText("first built oct 2022");
+  await expect(page.getByRole("link", { name: "the original" })).toHaveAttribute("href", `${REPO}/tree/original`);
+});
+
+test("the page introduces itself to search and to share", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    "Your age on every planet of the solar system, counted to the second, and when your next birthday there comes. In English, French and Arabic.",
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", `${SITE}/og.png`);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}/`);
+});
+
+test("its icons and manifest are served", async ({ request }) => {
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.status()).toBe(200);
+  expect((await manifest.json()).name).toBe("universal age");
+  for (const path of ["/icon-512.png", "/og.png", "/favicon.png"]) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()["content-type"], path).toContain("image/png");
+  }
+});
+
+test("the page tells nothing it shouldn't", async ({ page }) => {
+  await page.goto("/");
+  const html = await page.content();
+  expect(html).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+  expect(html).not.toContain("mailto:");
+  expect(html).not.toContain("tel:");
+});

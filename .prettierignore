@@ -1,0 +1,9 @@
+# generated, or not ours to format
+pnpm-lock.yaml
+dist/
+test-results/
+playwright-report/
+.superpowers/
+
+# prose keeps its own line breaks and tables
+*.md

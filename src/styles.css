@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "./frame/theme.css";
+@import "@fontsource-variable/reem-kufi";
+
+@theme {
+  /* Arabic, in Reem Kufi */
+  --font-kufi: "Reem Kufi Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* the planet row scrolls without showing a bar, as the original did */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
