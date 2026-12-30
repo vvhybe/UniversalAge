@@ -12,6 +12,23 @@ test("the frame names the app and where it comes from", async ({ page }) => {
   await expect(page.getByRole("link", { name: "the original" })).toHaveAttribute("href", `${REPO}/tree/original`);
 });
 
+test("the header offers to sponsor, in one line, on a small phone too", async ({ page }) => {
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "sponsor" })).toHaveAttribute("href", "https://vvhybe.com/sponsor");
+  const { height } = (await header.boundingBox())!;
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect((await header.boundingBox())!.height, "nothing wraps").toBe(height);
+  const parts = await header.locator("img, h1, a").all();
+  const boxes = (await Promise.all(parts.map((el) => el.boundingBox()))).map((b) => b!);
+  const middle = boxes[0].y + boxes[0].height / 2;
+  for (const [i, b] of boxes.entries()) {
+    expect(b.x + b.width).toBeLessThanOrEqual(320);
+    expect(Math.abs(b.y + b.height / 2 - middle)).toBeLessThanOrEqual(1);
+    if (i) expect(b.x, "nothing touches what is before it").toBeGreaterThan(boxes[i - 1].x + boxes[i - 1].width);
+  }
+});
+
 test("the page introduces itself to search and to share", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
